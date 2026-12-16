@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const PocketProApp());
@@ -86,7 +86,7 @@ class _PocketProHomeState extends State<PocketProHome> {
 
   double get income => entries.where((e) => e.income).fold(0, (s, e) => s + e.amount);
   double get spent => entries.where((e) => !e.income).fold(0, (s, e) => s + e.amount);
-  String money(double n) => '₹' + n.toStringAsFixed(0);
+  String money(double n) => '₹${n.toStringAsFixed(0)}';
 
   Future<void> _editEntry({Entry? old, int? index}) async {
     final title = TextEditingController(text: old?.title ?? '');
@@ -102,8 +102,8 @@ class _PocketProHomeState extends State<PocketProHome> {
           TextField(controller: title, decoration: const InputDecoration(labelText: 'Title')),
           const SizedBox(height: 10),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (₹)')),
-          SwitchListTile(contentPadding: EdgeInsets.zero, activeColor: lime, title: const Text('This is income'), value: isIncome, onChanged: (v) => setSheet(() => isIncome = v)),
-          DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Category'),
+          SwitchListTile(contentPadding: EdgeInsets.zero, activeThumbColor: lime, title: const Text('This is income'), value: isIncome, onChanged: (v) => setSheet(() => isIncome = v)),
+          DropdownButtonFormField<String>(initialValue: category, decoration: const InputDecoration(labelText: 'Category'),
             items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
             onChanged: (v) { if (v != null) setSheet(() => category = v); }),
           const SizedBox(height: 16),
@@ -130,7 +130,7 @@ class _PocketProHomeState extends State<PocketProHome> {
   Future<void> _delete(int i) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
       backgroundColor: panel, title: const Text('Delete transaction?'),
-      content: Text('Remove "' + entries[i].title + '" from history?'),
+      content: Text('Remove "${entries[i].title}" from history?'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
@@ -164,7 +164,7 @@ class _PocketProHomeState extends State<PocketProHome> {
     body: loading ? const Center(child: CircularProgressIndicator(color: lime)) :
       Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920),
         child: IndexedStack(index: tab, children: [_home(), _insights(), _goals()]))),
-    bottomNavigationBar: NavigationBar(backgroundColor: const Color(0xFF111B2B), indicatorColor: lime.withOpacity(.18),
+    bottomNavigationBar: NavigationBar(backgroundColor: const Color(0xFF111B2B), indicatorColor: lime.withValues(alpha: .18),
       selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
@@ -191,8 +191,8 @@ class _PocketProHomeState extends State<PocketProHome> {
       const SizedBox(height: 20),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF24453F), Color(0xFF142A30), Color(0xFF172238)]),
-        borderRadius: BorderRadius.circular(26), border: Border.all(color: lime.withOpacity(.24)),
-        boxShadow: [BoxShadow(color: lime.withOpacity(.06), blurRadius: 28, offset: const Offset(0, 12))]),
+        borderRadius: BorderRadius.circular(26), border: Border.all(color: lime.withValues(alpha: .24)),
+        boxShadow: [BoxShadow(color: lime.withValues(alpha: .06), blurRadius: 28, offset: const Offset(0, 12))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('TOTAL BALANCE', style: TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
           const SizedBox(height: 8), Text(money(income - spent), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
@@ -212,12 +212,12 @@ class _PocketProHomeState extends State<PocketProHome> {
         const Text('Monthly budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         TextButton(onPressed: () => _editNumber('Monthly budget', 'Budget amount (₹)', budget, (v) => budget = v), child: const Text('Edit budget'))]),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(money(spent) + ' / ' + money(budget), style: const TextStyle(color: muted, fontSize: 12)),
-        Text((progress * 100).round().toString() + '%', style: TextStyle(color: progress >= 1 ? coral : lime, fontWeight: FontWeight.bold))]),
+        Text('${money(spent)} / ${money(budget)}', style: const TextStyle(color: muted, fontSize: 12)),
+        Text('${(progress * 100).round()}%', style: TextStyle(color: progress >= 1 ? coral : lime, fontWeight: FontWeight.bold))]),
       const SizedBox(height: 9),
       ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
       const SizedBox(height: 8),
-      Text(progress >= 1 ? 'You have reached your monthly budget.' : money(budget - spent) + ' remaining this month', style: const TextStyle(color: muted, fontSize: 12)),
+      Text(progress >= 1 ? 'You have reached your monthly budget.' : ${money(budget - spent)} remaining this month, style: const TextStyle(color: muted, fontSize: 12)),
       const SizedBox(height: 24), const Text('Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search transactions')),
@@ -250,7 +250,7 @@ class _PocketProHomeState extends State<PocketProHome> {
           final pct = spent == 0 ? 0 : (item.value / spent * 100).round();
           return Padding(padding: const EdgeInsets.only(bottom: 17), child: Column(children: [
             Row(children: [Expanded(child: Text(item.key, style: const TextStyle(fontWeight: FontWeight.w600))),
-              Text(money(item.value) + ' · ' + pct.toString() + '%', style: const TextStyle(color: muted, fontSize: 12))]),
+              Text('${money(item.value)} · $pct%', style: const TextStyle(color: muted, fontSize: 12))]),
             const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
               value: (item.value / max).clamp(0.0, 1.0).toDouble(), minHeight: 9, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
           ]));
@@ -269,17 +269,17 @@ class _PocketProHomeState extends State<PocketProHome> {
       const SizedBox(height: 22),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
         gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
-        borderRadius: BorderRadius.circular(24), border: Border.all(color: lime.withOpacity(.22))),
+        borderRadius: BorderRadius.circular(24), border: Border.all(color: lime.withValues(alpha: .22))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Icon(Icons.flag_rounded, color: lime, size: 32), const SizedBox(height: 14),
           const Text('MY SAVINGS TARGET', style: TextStyle(color: muted, fontSize: 11, letterSpacing: 1.3)),
           const SizedBox(height: 8), Text(money(goalTarget), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
           const SizedBox(height: 18), Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(money(goalSaved) + ' saved', style: const TextStyle(color: lime, fontWeight: FontWeight.bold)),
-            Text((progress * 100).round().toString() + '%', style: const TextStyle(color: muted))]),
+            Text('${money(goalSaved)} saved', style: const TextStyle(color: lime, fontWeight: FontWeight.bold)),
+            Text('${(progress * 100).round()}%', style: const TextStyle(color: muted))]),
           const SizedBox(height: 10), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
             value: progress, minHeight: 11, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
-          const SizedBox(height: 10), Text(money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble()) + ' to go', style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 10), Text(${money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble())} to go, style: const TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 18),
           OutlinedButton.icon(onPressed: () => _editNumber('Savings goal', 'Target amount (₹)', goalTarget, (v) => goalTarget = v),
             icon: const Icon(Icons.edit_outlined), label: const Text('Edit target'),
@@ -310,7 +310,7 @@ class _PocketProHomeState extends State<PocketProHome> {
           Text(values[i] == 0 ? '—' : money(values[i]), style: const TextStyle(color: muted, fontSize: 9)),
           const SizedBox(height: 7),
           Container(width: 24, height: h, decoration: BoxDecoration(
-            color: i == 6 ? lime : lime.withOpacity(.42),
+            color: i == 6 ? lime : lime.withValues(alpha: .42),
             borderRadius: BorderRadius.circular(8))),
           const SizedBox(height: 8),
           Text(labels[days[i].weekday - 1], style: const TextStyle(color: muted, fontSize: 11)),
@@ -331,8 +331,8 @@ class _PocketProHomeState extends State<PocketProHome> {
       Icon(e.income ? Icons.savings_rounded : Icons.receipt_long_rounded, color: e.income ? lime : coral),
       const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text(e.category + ' · ' + e.date.day.toString() + '/' + e.date.month.toString(), style: const TextStyle(color: muted, fontSize: 11))])),
-      Text((e.income ? '+' : '-') + money(e.amount), style: TextStyle(color: e.income ? lime : coral, fontWeight: FontWeight.bold)),
+        Text('${e.category} · ${e.date.day}/${e.date.month}', style: const TextStyle(color: muted, fontSize: 11))])),
+      Text('${e.income ? '+' : '-'}${money(e.amount)}', style: TextStyle(color: e.income ? lime : coral, fontWeight: FontWeight.bold)),
       PopupMenuButton<String>(color: panel, icon: const Icon(Icons.more_vert, color: muted, size: 19),
         onSelected: (v) { if (v == 'edit') _editEntry(old: e, index: i); if (v == 'delete') _delete(i); },
         itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Delete'))]),
