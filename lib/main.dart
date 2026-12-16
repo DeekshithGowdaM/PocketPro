@@ -224,7 +224,7 @@ class _PocketProHomeState extends State<PocketProHome> {
           TextField(controller: title, decoration: const InputDecoration(labelText: 'Title')),
           const SizedBox(height: 10),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (₹)')),
-          SwitchListTile(contentPadding: EdgeInsets.zero, activeThumbColor: lime, title: const Text('This is income'), value: isIncome, onChanged: (v) => setSheet(() => isIncome = v)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, activeThumbColor: lime, title: const Text('This is income'), value: isIncome, onChanged: (v) => setSheet(() { isIncome = v; category = v ? incomeSources.first : categories.first; })),
           DropdownButtonFormField<String>(key: ValueKey(isIncome), initialValue: category,
             decoration: InputDecoration(labelText: isIncome ? 'Income source' : 'Expense category'),
             items: (isIncome ? incomeSources : categories).map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
