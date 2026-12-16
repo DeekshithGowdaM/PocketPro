@@ -31,6 +31,7 @@ class PocketProApp extends StatelessWidget {
     title: 'PocketPro', debugShowCheckedModeBanner: false,
     theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: navy,
       colorScheme: const ColorScheme.dark(primary: lime, surface: panel), useMaterial3: true,
+      appBarTheme: const AppBarTheme(centerTitle: false, elevation: 0, scrolledUnderElevation: 0),
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: navy,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
     home: const PocketProHome());
@@ -161,8 +162,9 @@ class _PocketProHomeState extends State<PocketProHome> {
       Text('PocketPro', style: TextStyle(fontWeight: FontWeight.w800))]),
       actions: [IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: const Icon(Icons.info_outline, color: muted))]),
     body: loading ? const Center(child: CircularProgressIndicator(color: lime)) :
-      IndexedStack(index: tab, children: [_home(), _insights(), _goals()]),
-    bottomNavigationBar: NavigationBar(backgroundColor: panel, indicatorColor: lime.withOpacity(.16),
+      Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920),
+        child: IndexedStack(index: tab, children: [_home(), _insights(), _goals()]))),
+    bottomNavigationBar: NavigationBar(backgroundColor: const Color(0xFF111B2B), indicatorColor: lime.withOpacity(.18),
       selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
@@ -177,12 +179,20 @@ class _PocketProHomeState extends State<PocketProHome> {
     final progress = (spent / budget).clamp(0.0, 1.0).toDouble();
     final shown = entries.where((e) => e.title.toLowerCase().contains(search.toLowerCase()) || e.category.toLowerCase().contains(search.toLowerCase())).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 90), children: [
-      const Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 11, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8), const Text('Hey, student 👋', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800)),
+      Row(children: [
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.bold)),
+          SizedBox(height: 7), Text('Good to see you 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+          SizedBox(height: 4), Text('Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
+        ])),
+        Container(width: 46, height: 46, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
+          child: const Icon(Icons.person_outline_rounded, color: lime, size: 25)),
+      ]),
       const SizedBox(height: 20),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
-        borderRadius: BorderRadius.circular(24), border: Border.all(color: lime.withOpacity(.22))),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF24453F), Color(0xFF142A30), Color(0xFF172238)]),
+        borderRadius: BorderRadius.circular(26), border: Border.all(color: lime.withOpacity(.24)),
+        boxShadow: [BoxShadow(color: lime.withOpacity(.06), blurRadius: 28, offset: const Offset(0, 12))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('TOTAL BALANCE', style: TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
           const SizedBox(height: 8), Text(money(income - spent), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
@@ -191,6 +201,12 @@ class _PocketProHomeState extends State<PocketProHome> {
             Expanded(child: _summary('Expenses', money(spent), coral, Icons.arrow_upward)),
           ]),
         ])),
+      const SizedBox(height: 22),
+      Row(children: [
+        Expanded(child: _stat('Income', money(income), lime, Icons.south_west_rounded)),
+        const SizedBox(width: 12),
+        Expanded(child: _stat('Spent', money(spent), coral, Icons.north_east_rounded)),
+      ]),
       const SizedBox(height: 22),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         const Text('Monthly budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -220,8 +236,11 @@ class _PocketProHomeState extends State<PocketProHome> {
     return ListView(padding: const EdgeInsets.all(20), children: [
       const Text('Spending insights', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6), const Text('Understand where your money goes.', style: TextStyle(color: muted)),
-      const SizedBox(height: 20), Row(children: [
-        Expanded(child: _stat('Income', money(income), lime, Icons.south_west)),
+      const SizedBox(height: 20),
+      _card('Last 7 days', _weeklySpending()),
+      const SizedBox(height: 16),
+      Row(children: [
+        Expanded(child: _stat('Income'
         const SizedBox(width: 12), Expanded(child: _stat('Spent', money(spent), coral, Icons.north_east))]),
       const SizedBox(height: 20),
       _card('Expenses by category', sorted.isEmpty ? const Text('Add expenses to see your breakdown.', style: TextStyle(color: muted)) :
@@ -271,6 +290,30 @@ class _PocketProHomeState extends State<PocketProHome> {
         style: TextStyle(color: muted, height: 1.5))),
       const SizedBox(height: 20), const Center(child: Text('Developed by Deekshith Gowda', style: TextStyle(color: muted, fontSize: 12))),
     ]);
+  }
+
+
+  Widget _weeklySpending() {
+    final now = DateTime.now();
+    final days = List.generate(7, (i) => DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i)));
+    final values = days.map((day) => entries.where((e) => !e.income &&
+      e.date.year == day.year && e.date.month == day.month && e.date.day == day.day)
+      .fold<double>(0, (sum, e) => sum + e.amount)).toList();
+    final peak = values.fold<double>(1, (a, b) => a > b ? a : b);
+    const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return SizedBox(height: 132, child: Row(crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.spaceAround, children: List.generate(7, (i) {
+        final h = values[i] == 0 ? 5.0 : 76 * values[i] / peak;
+        return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          Text(values[i] == 0 ? '—' : money(values[i]), style: const TextStyle(color: muted, fontSize: 9)),
+          const SizedBox(height: 7),
+          Container(width: 24, height: h, decoration: BoxDecoration(
+            color: i == 6 ? lime : lime.withOpacity(.42),
+            borderRadius: BorderRadius.circular(8))),
+          const SizedBox(height: 8),
+          Text(labels[days[i].weekday - 1], style: const TextStyle(color: muted, fontSize: 11)),
+        ]);
+      })));
   }
 
   Widget _summary(String label, String value, Color color, IconData icon) => Row(children: [
