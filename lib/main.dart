@@ -304,14 +304,12 @@ class _PocketProHomeState extends State<PocketProHome> {
     final progress = (spent / budget).clamp(0.0, 1.0).toDouble();
     final shown = entries.where((e) => e.title.toLowerCase().contains(search.toLowerCase()) || e.category.toLowerCase().contains(search.toLowerCase())).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 90), children: [
-      Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 7), Text('Good to see you, ${profileName.isEmpty ? 'there' : profileName} 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4), Text(_isBirthday ? 'Happy birthday! 🎂 Wishing you an amazing year.' : 'Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
-        ])),
-        Container(width: 46, height: 46, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
-          child: Icon(Icons.person_outline_rounded, color: lime, size: 25)),
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('YOUR MONEY, YOUR RULES', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 7),
+        Text('Hey, ${profileName.isEmpty ? 'there' : profileName} 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text(_isBirthday ? 'Happy birthday! 🎂 Today, the budget can take a day off.' : 'Your money, minus the plot twists.', style: TextStyle(color: muted, fontSize: 12)),
       ]),
       const SizedBox(height: 20),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
@@ -342,12 +340,12 @@ class _PocketProHomeState extends State<PocketProHome> {
       const SizedBox(height: 9),
       ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
       const SizedBox(height: 8),
-      Text(progress >= 1 ? 'You have reached your monthly budget.' : '${money(budget - spent)} remaining this month', style: TextStyle(color: muted, fontSize: 12)),
+      Text(progress >= 1 ? 'Budget reached. Your wallet needs a little recovery time 😭' : progress >= .75 ? '${money(budget - spent)} left. Easy there, big spender 👀' : '${money(budget - spent)} left this month. You got this ✨', style: TextStyle(color: muted, fontSize: 12)),
       const SizedBox(height: 24), const Text('Transactions', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search transactions')),
       const SizedBox(height: 12),
-      if (shown.isEmpty) const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No transactions found.', style: TextStyle(color: muted)))),
+      if (shown.isEmpty) Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(entries.isEmpty ? 'No transactions yet. Your wallet is living off-grid 🌱' : 'No matches. Try another search 🔎', textAlign: TextAlign.center, style: const TextStyle(color: muted)))),
       ...shown.map((e) => _entryTile(e, entries.indexOf(e))),
       const SizedBox(height: 20), const Center(child: Text('Developed by Deekshith Gowda', style: TextStyle(color: muted, fontSize: 12))),
     ]);
