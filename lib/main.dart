@@ -280,7 +280,7 @@ class _PocketProHomeState extends State<PocketProHome> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(backgroundColor: navy, title: const Row(children: [
+    appBar: AppBar(backgroundColor: navy, title: Row(children: [
       Icon(Icons.account_balance_wallet_rounded, color: lime, size: 30), SizedBox(width: 10),
       Text('PocketPro', style: TextStyle(fontWeight: FontWeight.w800))]),
       actions: [IconButton(tooltip: 'Customise theme', onPressed: _chooseTheme, icon: Icon(Icons.palette_outlined, color: lime)), IconButton(tooltip: 'Profile and savings settings', onPressed: _profileSetup, icon: Icon(Icons.settings, color: muted)), IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: Icon(Icons.info_outline, color: muted))]),
@@ -305,10 +305,10 @@ class _PocketProHomeState extends State<PocketProHome> {
     final shown = entries.where((e) => e.title.toLowerCase().contains(search.toLowerCase()) || e.category.toLowerCase().contains(search.toLowerCase())).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 90), children: [
       Row(children: [
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.bold)),
-          SizedBox(height: 7), Text('Good to see you, ${profileName.isEmpty ? 'there' : profileName} 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-          SizedBox(height: 4), Text(_isBirthday ? 'Happy birthday! 🎂 Wishing you an amazing year.' : 'Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 7), Text('Good to see you, ${profileName.isEmpty ? 'there' : profileName} 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4), Text(_isBirthday ? 'Happy birthday! 🎂 Wishing you an amazing year.' : 'Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
         ])),
         Container(width: 46, height: 46, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
           child: Icon(Icons.person_outline_rounded, color: lime, size: 25)),
