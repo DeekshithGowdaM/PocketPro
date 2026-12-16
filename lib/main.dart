@@ -6,7 +6,7 @@ void main() => runApp(const PocketProApp());
 
 const navy = Color(0xFF0B1220);
 const panel = Color(0xFF151F30);
-const lime = Color(0xFFC5F467);
+Color lime = const Color(0xFFC5F467);
 const muted = Color(0xFF91A0B5);
 const coral = Color(0xFFFFA69B);
 const categories = ['Food', 'Travel', 'Education', 'Shopping', 'Bills', 'Health', 'Other'];
@@ -31,7 +31,7 @@ class PocketProApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'PocketPro', debugShowCheckedModeBanner: false,
     theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: navy,
-      colorScheme: const ColorScheme.dark(primary: lime, surface: panel), useMaterial3: true,
+      colorScheme: ColorScheme.dark(primary: lime, surface: panel), useMaterial3: true,
       appBarTheme: const AppBarTheme(centerTitle: false, elevation: 0, scrolledUnderElevation: 0),
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: navy,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
@@ -80,6 +80,8 @@ class _PocketProHomeState extends State<PocketProHome> {
       budget = p.getDouble('budget') ?? 3000;
       goalTarget = p.getDouble('goalTarget') ?? 10000;
       goalSaved = p.getDouble('goalSaved') ?? 0;
+      final savedAccent = p.getInt('accentColor');
+      if (savedAccent != null) lime = Color(savedAccent);
       profileName = p.getString('profileName') ?? '';
       savingsCycle = p.getString('savingsCycle') ?? 'Monthly';
       final dob = p.getString('birthDate');
@@ -112,6 +114,36 @@ class _PocketProHomeState extends State<PocketProHome> {
       ? DateTime(date.year, date.month, date.day - (date.weekday - 1))
       : DateTime(date.year, date.month, 1);
 
+  Future<void> _chooseTheme() async {
+    const choices = <String, Color>{
+      'Lime green': Color(0xFFC5F467),
+      'Ocean blue': Color(0xFF64C7FF),
+      'Violet': Color(0xFFB69CFF),
+      'Sunset orange': Color(0xFFFFB36B),
+      'Rose pink': Color(0xFFFF8FB1),
+    };
+    String selected = choices.entries.firstWhere((e) => e.value.toARGB32() == lime.toARGB32(),
+      orElse: () => choices.entries.first).key;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialog) => AlertDialog(
+        backgroundColor: panel,
+        title: const Text('Customise your theme'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: choices.entries.map((entry) =>
+          RadioListTile<String>(value: entry.key, groupValue: selected, activeColor: entry.value,
+            title: Text(entry.key), secondary: CircleAvatar(backgroundColor: entry.value, radius: 12),
+            onChanged: (v) => setDialog(() => selected = v ?? selected))).toList()),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () async {
+            setState(() => lime = choices[selected]!);
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setInt('accentColor', lime.toARGB32());
+            if (ctx.mounted) Navigator.pop(ctx);
+          }, child: const Text('Apply theme')),
+        ],
+      )));
+  }
+
   Future<void> _profileSetup() async {
     final name = TextEditingController(text: profileName);
     DateTime selectedDob = birthDate ?? DateTime(2005, 1, 1);
@@ -125,7 +157,7 @@ class _PocketProHomeState extends State<PocketProHome> {
           const SizedBox(height: 12),
           ListTile(contentPadding: EdgeInsets.zero, title: const Text('Date of birth'),
             subtitle: Text('${selectedDob.day}/${selectedDob.month}/${selectedDob.year}'),
-            trailing: const Icon(Icons.calendar_month),
+            trailing: Icon(Icons.calendar_month),
             onTap: () async {
               final picked = await showDatePicker(context: ctx, initialDate: selectedDob,
                 firstDate: DateTime(1940), lastDate: DateTime.now());
@@ -187,7 +219,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       builder: (sheet) => StatefulBuilder(builder: (context, setSheet) => Padding(
         padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.of(context).viewInsets.bottom + 22),
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(old == null ? 'Add transaction' : 'Edit transaction', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          Text(old == null ? 'Add transaction' : 'Edit transaction', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 14),
           TextField(controller: title, decoration: const InputDecoration(labelText: 'Title')),
           const SizedBox(height: 10),
@@ -251,7 +283,7 @@ class _PocketProHomeState extends State<PocketProHome> {
     appBar: AppBar(backgroundColor: navy, title: const Row(children: [
       Icon(Icons.account_balance_wallet_rounded, color: lime, size: 30), SizedBox(width: 10),
       Text('PocketPro', style: TextStyle(fontWeight: FontWeight.w800))]),
-      actions: [IconButton(tooltip: 'Profile and savings settings', onPressed: _profileSetup, icon: const Icon(Icons.settings, color: muted)), IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: const Icon(Icons.info_outline, color: muted))]),
+      actions: [IconButton(tooltip: 'Customise theme', onPressed: _chooseTheme, icon: Icon(Icons.palette_outlined, color: lime)), IconButton(tooltip: 'Profile and savings settings', onPressed: _profileSetup, icon: Icon(Icons.settings, color: muted)), IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: Icon(Icons.info_outline, color: muted))]),
     body: loading ? const Center(child: CircularProgressIndicator(color: lime)) :
       Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920),
         child: IndexedStack(index: tab, children: [_home(), _insights(), _goals()]))),
@@ -264,7 +296,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       ]),
     floatingActionButton: tab == 0 ? FloatingActionButton.extended(
       onPressed: () => _editEntry(), backgroundColor: lime, foregroundColor: navy,
-      icon: const Icon(Icons.add), label: const Text('Add transaction')) : null);
+      icon: Icon(Icons.add), label: const Text('Add transaction')) : null);
 
   bool get _isBirthday => birthDate != null && birthDate!.day == DateTime.now().day && birthDate!.month == DateTime.now().month;
 
@@ -279,7 +311,7 @@ class _PocketProHomeState extends State<PocketProHome> {
           SizedBox(height: 4), Text(_isBirthday ? 'Happy birthday! 🎂 Wishing you an amazing year.' : 'Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
         ])),
         Container(width: 46, height: 46, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
-          child: const Icon(Icons.person_outline_rounded, color: lime, size: 25)),
+          child: Icon(Icons.person_outline_rounded, color: lime, size: 25)),
       ]),
       const SizedBox(height: 20),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
@@ -288,7 +320,7 @@ class _PocketProHomeState extends State<PocketProHome> {
         boxShadow: [BoxShadow(color: lime.withValues(alpha: .06), blurRadius: 28, offset: const Offset(0, 12))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('TOTAL BALANCE', style: TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
-          const SizedBox(height: 8), Text(money(income - spent), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8), Text(money(income - spent), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
           const SizedBox(height: 18), Row(children: [
             Expanded(child: _summary('Income', money(income), lime, Icons.arrow_downward)),
             Expanded(child: _summary('Expenses', money(spent), coral, Icons.arrow_upward)),
@@ -305,12 +337,12 @@ class _PocketProHomeState extends State<PocketProHome> {
         const Text('Monthly budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         TextButton(onPressed: () => _editNumber('Monthly budget', 'Budget amount (₹)', budget, (v) => budget = v), child: const Text('Edit budget'))]),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('${money(spent)} / ${money(budget)}', style: const TextStyle(color: muted, fontSize: 12)),
+        Text('${money(spent)} / ${money(budget)}', style: TextStyle(color: muted, fontSize: 12)),
         Text('${(progress * 100).round()}%', style: TextStyle(color: progress >= 1 ? coral : lime, fontWeight: FontWeight.bold))]),
       const SizedBox(height: 9),
       ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
       const SizedBox(height: 8),
-      Text(progress >= 1 ? 'You have reached your monthly budget.' : '${money(budget - spent)} remaining this month', style: const TextStyle(color: muted, fontSize: 12)),
+      Text(progress >= 1 ? 'You have reached your monthly budget.' : '${money(budget - spent)} remaining this month', style: TextStyle(color: muted, fontSize: 12)),
       const SizedBox(height: 24), const Text('Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search transactions')),
@@ -342,10 +374,10 @@ class _PocketProHomeState extends State<PocketProHome> {
         Column(children: sorted.map((item) {
           final pct = spent == 0 ? 0 : (item.value / spent * 100).round();
           return Padding(padding: const EdgeInsets.only(bottom: 17), child: Column(children: [
-            Row(children: [Expanded(child: Text(item.key, style: const TextStyle(fontWeight: FontWeight.w600))),
-              Text('${money(item.value)} · $pct%', style: const TextStyle(color: muted, fontSize: 12))]),
+            Row(children: [Expanded(child: Text(item.key, style: TextStyle(fontWeight: FontWeight.w600))),
+              Text('${money(item.value)} · $pct%', style: TextStyle(color: muted, fontSize: 12))]),
             const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
-              value: (item.value / max).clamp(0.0, 1.0).toDouble(), minHeight: 9, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
+              value: (item.value / max).clamp(0.0, 1.0).toDouble(), minHeight: 9, backgroundColor: navy, valueColor: AlwaysStoppedAnimation(lime))),
           ]));
         }).toList())),
       const SizedBox(height: 16), _card('Money summary', Column(children: [
@@ -364,21 +396,21 @@ class _PocketProHomeState extends State<PocketProHome> {
         gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
         borderRadius: BorderRadius.circular(24), border: Border.all(color: lime.withValues(alpha: .22))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.flag_rounded, color: lime, size: 32), const SizedBox(height: 14),
+          Icon(Icons.flag_rounded, color: lime, size: 32), const SizedBox(height: 14),
           const Text('MY SAVINGS TARGET', style: TextStyle(color: muted, fontSize: 11, letterSpacing: 1.3)),
-          const SizedBox(height: 8), Text(money(goalTarget), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8), Text(money(goalTarget), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
           const SizedBox(height: 18), Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('${money(goalSaved)} saved', style: const TextStyle(color: lime, fontWeight: FontWeight.bold)),
-            Text('${(progress * 100).round()}%', style: const TextStyle(color: muted))]),
+            Text('${money(goalSaved)} saved', style: TextStyle(color: lime, fontWeight: FontWeight.bold)),
+            Text('${(progress * 100).round()}%', style: TextStyle(color: muted))]),
           const SizedBox(height: 10), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
             value: progress, minHeight: 11, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
-          const SizedBox(height: 10), Text('${money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble())} to go', style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 10), Text('${money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble())} to go', style: TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 18),
           OutlinedButton.icon(onPressed: () => _editNumber('Savings goal', 'Target amount (₹)', goalTarget, (v) => goalTarget = v),
-            icon: const Icon(Icons.edit_outlined), label: const Text('Edit target'),
-            style: OutlinedButton.styleFrom(foregroundColor: lime, side: const BorderSide(color: lime))),
+            icon: Icon(Icons.edit_outlined), label: const Text('Edit target'),
+            style: OutlinedButton.styleFrom(foregroundColor: lime, side: BorderSide(color: lime))),
           TextButton.icon(onPressed: () => _editNumber('Update savings', 'Amount saved (₹)', goalSaved, (v) => goalSaved = v),
-            icon: const Icon(Icons.savings_outlined), label: const Text('Update saved amount')),
+            icon: Icon(Icons.savings_outlined), label: const Text('Update saved amount')),
         ])),
       const SizedBox(height: 18), _card('A quick tip', const Text(
         'Try setting aside a small amount whenever you receive your allowance. Consistency matters more than the size of the first deposit.',
@@ -400,13 +432,13 @@ class _PocketProHomeState extends State<PocketProHome> {
       mainAxisAlignment: MainAxisAlignment.spaceAround, children: List.generate(7, (i) {
         final h = values[i] == 0 ? 5.0 : 76 * values[i] / peak;
         return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-          Text(values[i] == 0 ? '—' : money(values[i]), style: const TextStyle(color: muted, fontSize: 9)),
+          Text(values[i] == 0 ? '—' : money(values[i]), style: TextStyle(color: muted, fontSize: 9)),
           const SizedBox(height: 7),
           Container(width: 24, height: h, decoration: BoxDecoration(
             color: i == 6 ? lime : lime.withValues(alpha: .42),
             borderRadius: BorderRadius.circular(8))),
           const SizedBox(height: 8),
-          Text(labels[days[i].weekday - 1], style: const TextStyle(color: muted, fontSize: 11)),
+          Text(labels[days[i].weekday - 1], style: TextStyle(color: muted, fontSize: 11)),
         ]);
       })));
   }
@@ -414,8 +446,8 @@ class _PocketProHomeState extends State<PocketProHome> {
   Widget _summary(String label, String value, Color color, IconData icon) => Row(children: [
     Icon(icon, color: color, size: 18), const SizedBox(width: 7),
     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: muted, fontSize: 11)),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.bold))])]);
+      Text(label, style: TextStyle(color: muted, fontSize: 11)),
+      Text(value, style: TextStyle(fontWeight: FontWeight.bold))])]);
 
   Widget _entryTile(Entry e, int i) => Container(margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -423,10 +455,10 @@ class _PocketProHomeState extends State<PocketProHome> {
     child: Row(children: [
       Icon(e.income ? Icons.savings_rounded : Icons.receipt_long_rounded, color: e.income ? lime : coral),
       const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text('${e.income ? 'Source: ' : ''}${e.category} · ${e.date.day}/${e.date.month}', style: const TextStyle(color: muted, fontSize: 11))])),
+        Text(e.title, style: TextStyle(fontWeight: FontWeight.w600)),
+        Text('${e.income ? 'Source: ' : ''}${e.category} · ${e.date.day}/${e.date.month}', style: TextStyle(color: muted, fontSize: 11))])),
       Text('${e.income ? '+' : '-'}${money(e.amount)}', style: TextStyle(color: e.income ? lime : coral, fontWeight: FontWeight.bold)),
-      PopupMenuButton<String>(color: panel, icon: const Icon(Icons.more_vert, color: muted, size: 19),
+      PopupMenuButton<String>(color: panel, icon: Icon(Icons.more_vert, color: muted, size: 19),
         onSelected: (v) { if (v == 'edit') _editEntry(old: e, index: i); if (v == 'delete') _delete(i); },
         itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Delete'))]),
     ]));
@@ -435,16 +467,16 @@ class _PocketProHomeState extends State<PocketProHome> {
     decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Icon(icon, color: color), const SizedBox(height: 12),
-      Text(title, style: const TextStyle(color: muted, fontSize: 12)),
-      Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))]));
+      Text(title, style: TextStyle(color: muted, fontSize: 12)),
+      Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))]));
 
   Widget _card(String title, Widget child) => Container(padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+      Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
       const SizedBox(height: 18), child]));
 
   Widget _line(String title, String value, Color color) => Padding(padding: const EdgeInsets.symmetric(vertical: 7),
-    child: Row(children: [Expanded(child: Text(title, style: const TextStyle(color: muted))),
+    child: Row(children: [Expanded(child: Text(title, style: TextStyle(color: muted))),
       Text(value, style: TextStyle(color: color, fontWeight: FontWeight.bold))]));
 }
