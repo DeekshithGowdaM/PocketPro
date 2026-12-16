@@ -169,7 +169,7 @@ class _PocketProHomeState extends State<PocketProHome> {
             items: const ['Weekly', 'Monthly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
             onChanged: (v) { if (v != null) setDialog(() => cycle = v); }),
           const SizedBox(height: 8),
-          const Text('At the end of each cycle, PocketPro will move any positive leftover from that cycle into your savings.', style: TextStyle(color: muted, fontSize: 12)),
+          const Text('At the end of each cycle, PocketPro will move any positive leftover from that cycle into your savings.', style: const TextStyle(color: muted, fontSize: 12)),
         ])),
         actions: [FilledButton(onPressed: () async {
           if (name.text.trim().isEmpty) return;
@@ -319,7 +319,7 @@ class _PocketProHomeState extends State<PocketProHome> {
         borderRadius: BorderRadius.circular(26), border: Border.all(color: lime.withValues(alpha: .24)),
         boxShadow: [BoxShadow(color: lime.withValues(alpha: .06), blurRadius: 28, offset: const Offset(0, 12))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('TOTAL BALANCE', style: TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
+          const Text('TOTAL BALANCE', style: const TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
           const SizedBox(height: 8), Text(money(income - spent), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
           const SizedBox(height: 18), Row(children: [
             Expanded(child: _summary('Income', money(income), lime, Icons.arrow_downward)),
@@ -334,7 +334,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       ]),
       const SizedBox(height: 22),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('Monthly budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const Text('Monthly budget', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         TextButton(onPressed: () => _editNumber('Monthly budget', 'Budget amount (₹)', budget, (v) => budget = v), child: const Text('Edit budget'))]),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text('${money(spent)} / ${money(budget)}', style: TextStyle(color: muted, fontSize: 12)),
@@ -343,7 +343,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
       const SizedBox(height: 8),
       Text(progress >= 1 ? 'You have reached your monthly budget.' : '${money(budget - spent)} remaining this month', style: TextStyle(color: muted, fontSize: 12)),
-      const SizedBox(height: 24), const Text('Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 24), const Text('Transactions', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search transactions')),
       const SizedBox(height: 12),
@@ -359,8 +359,8 @@ class _PocketProHomeState extends State<PocketProHome> {
     final sorted = totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final max = sorted.isEmpty ? 1.0 : sorted.first.value;
     return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('Spending insights', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6), const Text('Understand where your money goes.', style: TextStyle(color: muted)),
+      const Text('Spending insights', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6), const Text('Understand where your money goes.', style: const TextStyle(color: muted)),
       const SizedBox(height: 20),
       _card('Last 7 days', _weeklySpending()),
       const SizedBox(height: 16),
@@ -370,7 +370,7 @@ class _PocketProHomeState extends State<PocketProHome> {
         Expanded(child: _stat('Spent', money(spent), coral, Icons.north_east)),
       ]),
       const SizedBox(height: 20),
-      _card('Expenses by category', sorted.isEmpty ? const Text('Add expenses to see your breakdown.', style: TextStyle(color: muted)) :
+      _card('Expenses by category', sorted.isEmpty ? const Text('Add expenses to see your breakdown.', style: const TextStyle(color: muted)) :
         Column(children: sorted.map((item) {
           final pct = spent == 0 ? 0 : (item.value / spent * 100).round();
           return Padding(padding: const EdgeInsets.only(bottom: 17), child: Column(children: [
@@ -389,15 +389,15 @@ class _PocketProHomeState extends State<PocketProHome> {
   Widget _goals() {
     final progress = (goalSaved / goalTarget).clamp(0.0, 1.0).toDouble();
     return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('Savings goals', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6), const Text('Small steps today, bigger plans tomorrow.', style: TextStyle(color: muted)),
+      const Text('Savings goals', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6), const Text('Small steps today, bigger plans tomorrow.', style: const TextStyle(color: muted)),
       const SizedBox(height: 22),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
         gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
         borderRadius: BorderRadius.circular(24), border: Border.all(color: lime.withValues(alpha: .22))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.flag_rounded, color: lime, size: 32), const SizedBox(height: 14),
-          const Text('MY SAVINGS TARGET', style: TextStyle(color: muted, fontSize: 11, letterSpacing: 1.3)),
+          const Text('MY SAVINGS TARGET', style: const TextStyle(color: muted, fontSize: 11, letterSpacing: 1.3)),
           const SizedBox(height: 8), Text(money(goalTarget), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
           const SizedBox(height: 18), Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('${money(goalSaved)} saved', style: TextStyle(color: lime, fontWeight: FontWeight.bold)),
