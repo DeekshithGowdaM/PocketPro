@@ -49,7 +49,7 @@ class _PocketProHomeState extends State<PocketProHome> {
   int tab = 0;
   bool loading = true;
   String search = '';
-  double budget = 3000, goalTarget = 10000, goalSaved = 0;
+  double budget = 0, goalTarget = 10000, goalSaved = 0;
   String profileName = '', savingsCycle = 'Monthly';
   DateTime? birthDate;
 
@@ -77,7 +77,7 @@ class _PocketProHomeState extends State<PocketProHome> {
     }
     if (!mounted) return;
     setState(() {
-      budget = p.getDouble('budget') ?? 3000;
+      budget = p.getDouble('budget') ?? 0;
       goalTarget = p.getDouble('goalTarget') ?? 10000;
       goalSaved = p.getDouble('goalSaved') ?? 0;
       final savedAccent = p.getInt('accentColor');
@@ -89,7 +89,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       loading = false;
     });
     await _save();
-    if (profileName.isEmpty || birthDate == null) {
+    if (profileName.isEmpty || birthDate == null || !(p.getBool('budgetConfigured') ?? false)) {
       await _profileSetup();
     }
     await _processSavingsCycle();
@@ -99,6 +99,7 @@ class _PocketProHomeState extends State<PocketProHome> {
     final p = await SharedPreferences.getInstance();
     await p.setString('entries', jsonEncode(entries.map((e) => e.toJson()).toList()));
     await p.setDouble('budget', budget);
+    await p.setBool('budgetConfigured', budget > 0);
     await p.setDouble('goalTarget', goalTarget);
     await p.setDouble('goalSaved', goalSaved);
     await p.setString('profileName', profileName);
@@ -146,6 +147,7 @@ class _PocketProHomeState extends State<PocketProHome> {
 
   Future<void> _profileSetup() async {
     final name = TextEditingController(text: profileName);
+    final budgetInput = TextEditingController(text: budget > 0 ? budget.toStringAsFixed(0) : '');
     DateTime selectedDob = birthDate ?? DateTime(2005, 1, 1);
     String cycle = savingsCycle;
     await showDialog<void>(context: context, barrierDismissible: false, builder: (ctx) =>
@@ -154,6 +156,11 @@ class _PocketProHomeState extends State<PocketProHome> {
         title: const Text('Welcome to PocketPro!'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Your name')),
+          const SizedBox(height: 12),
+          TextField(controller: budgetInput, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Monthly spending budget (₹)', hintText: 'e.g. 5000')),
+          const SizedBox(height: 4),
+          const Align(alignment: Alignment.centerLeft, child: Text('Set a limit that feels realistic. You can change it later.', style: TextStyle(color: muted, fontSize: 11))),
           const SizedBox(height: 12),
           ListTile(contentPadding: EdgeInsets.zero, title: const Text('Date of birth'),
             subtitle: Text('${selectedDob.day}/${selectedDob.month}/${selectedDob.year}'),
@@ -172,15 +179,17 @@ class _PocketProHomeState extends State<PocketProHome> {
           const Text('At the end of each cycle, PocketPro will move any positive leftover from that cycle into your savings.', style: const TextStyle(color: muted, fontSize: 12)),
         ])),
         actions: [FilledButton(onPressed: () async {
-          if (name.text.trim().isEmpty) return;
-          setState(() { profileName = name.text.trim(); birthDate = selectedDob; savingsCycle = cycle; });
+          final chosenBudget = double.tryParse(budgetInput.text.trim());
+          if (name.text.trim().isEmpty || chosenBudget == null || chosenBudget <= 0) return;
+          setState(() { profileName = name.text.trim(); birthDate = selectedDob; savingsCycle = cycle; budget = chosenBudget; });
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('lastSavingsCycleStart', _cycleStart(DateTime.now()).toIso8601String());
+          await prefs.setBool('budgetConfigured', true);
           await _save();
           if (ctx.mounted) Navigator.pop(ctx);
         }, child: const Text('Continue'))],
       )));
-    name.dispose();
+    name.dispose(); budgetInput.dispose();
   }
 
   Future<void> _processSavingsCycle() async {
@@ -331,16 +340,21 @@ class _PocketProHomeState extends State<PocketProHome> {
         Expanded(child: _stat('Spent', money(spent), coral, Icons.north_east_rounded)),
       ]),
       const SizedBox(height: 22),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('Monthly budget', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        TextButton(onPressed: () => _editNumber('Monthly budget', 'Budget amount (₹)', budget, (v) => budget = v), child: const Text('Edit budget'))]),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('${money(spent)} / ${money(budget)}', style: TextStyle(color: muted, fontSize: 12)),
-        Text('${(progress * 100).round()}%', style: TextStyle(color: progress >= 1 ? coral : lime, fontWeight: FontWeight.bold))]),
-      const SizedBox(height: 9),
-      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
-      const SizedBox(height: 8),
-      Text(progress >= 1 ? 'Budget reached. Your wallet needs a little recovery time 😭' : progress >= .75 ? '${money(budget - spent)} left. Easy there, big spender 👀' : '${money(budget - spent)} left this month. You got this ✨', style: TextStyle(color: muted, fontSize: 12)),
+      Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
+        color: panel, borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: .05))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('Monthly budget', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            TextButton(onPressed: () => _editNumber('Monthly budget', 'Budget amount (₹)', budget, (v) => budget = v), child: const Text('Edit'))]),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('${money(spent)} spent', style: TextStyle(color: muted, fontSize: 12)),
+            Text('${(progress * 100).round()}%', style: TextStyle(color: progress >= 1 ? coral : lime, fontWeight: FontWeight.bold))]),
+          const SizedBox(height: 10),
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: navy, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
+          const SizedBox(height: 10),
+          Text(progress >= 1 ? 'Budget reached. Your wallet needs a little recovery time 😭' : progress >= .75 ? '${money(budget - spent)} left. Easy there, big spender 👀' : '${money(budget - spent)} left this month. You got this ✨', style: TextStyle(color: muted, fontSize: 12)),
+        ])),
       const SizedBox(height: 24), const Text('Transactions', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search transactions')),
