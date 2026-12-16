@@ -10,6 +10,7 @@ const lime = Color(0xFFC5F467);
 const muted = Color(0xFF91A0B5);
 const coral = Color(0xFFFFA69B);
 const categories = ['Food', 'Travel', 'Education', 'Shopping', 'Bills', 'Health', 'Other'];
+const incomeSources = ['Pocket Money', 'Salary', 'Scholarship', 'Freelance', 'Gift', 'Other'];
 
 class Entry {
   Entry({required this.title, required this.category, required this.amount, required this.income, DateTime? date})
@@ -49,6 +50,8 @@ class _PocketProHomeState extends State<PocketProHome> {
   bool loading = true;
   String search = '';
   double budget = 3000, goalTarget = 10000, goalSaved = 0;
+  String profileName = '', savingsCycle = 'Monthly';
+  DateTime? birthDate;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -77,9 +80,17 @@ class _PocketProHomeState extends State<PocketProHome> {
       budget = p.getDouble('budget') ?? 3000;
       goalTarget = p.getDouble('goalTarget') ?? 10000;
       goalSaved = p.getDouble('goalSaved') ?? 0;
+      profileName = p.getString('profileName') ?? '';
+      savingsCycle = p.getString('savingsCycle') ?? 'Monthly';
+      final dob = p.getString('birthDate');
+      birthDate = dob == null ? null : DateTime.tryParse(dob);
       loading = false;
     });
     await _save();
+    if (profileName.isEmpty || birthDate == null) {
+      await _profileSetup();
+    }
+    await _processSavingsCycle();
   }
 
   Future<void> _save() async {
@@ -88,17 +99,90 @@ class _PocketProHomeState extends State<PocketProHome> {
     await p.setDouble('budget', budget);
     await p.setDouble('goalTarget', goalTarget);
     await p.setDouble('goalSaved', goalSaved);
+    await p.setString('profileName', profileName);
+    await p.setString('savingsCycle', savingsCycle);
+    if (birthDate != null) await p.setString('birthDate', birthDate!.toIso8601String());
   }
 
   double get income => entries.where((e) => e.income).fold(0, (s, e) => s + e.amount);
   double get spent => entries.where((e) => !e.income).fold(0, (s, e) => s + e.amount);
   String money(double n) => '₹${n.toStringAsFixed(0)}';
 
+  DateTime _cycleStart(DateTime date) => savingsCycle == 'Weekly'
+      ? DateTime(date.year, date.month, date.day - (date.weekday - 1))
+      : DateTime(date.year, date.month, 1);
+
+  Future<void> _profileSetup() async {
+    final name = TextEditingController(text: profileName);
+    DateTime selectedDob = birthDate ?? DateTime(2005, 1, 1);
+    String cycle = savingsCycle;
+    await showDialog<void>(context: context, barrierDismissible: false, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+        backgroundColor: panel,
+        title: const Text('Welcome to PocketPro!'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Your name')),
+          const SizedBox(height: 12),
+          ListTile(contentPadding: EdgeInsets.zero, title: const Text('Date of birth'),
+            subtitle: Text('${selectedDob.day}/${selectedDob.month}/${selectedDob.year}'),
+            trailing: const Icon(Icons.calendar_month),
+            onTap: () async {
+              final picked = await showDatePicker(context: ctx, initialDate: selectedDob,
+                firstDate: DateTime(1940), lastDate: DateTime.now());
+              if (picked != null) setDialog(() => selectedDob = picked);
+            }),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(initialValue: cycle,
+            decoration: const InputDecoration(labelText: 'Savings cycle'),
+            items: const ['Weekly', 'Monthly'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (v) { if (v != null) setDialog(() => cycle = v); }),
+          const SizedBox(height: 8),
+          const Text('At the end of each cycle, PocketPro will move any positive leftover from that cycle into your savings.', style: TextStyle(color: muted, fontSize: 12)),
+        ])),
+        actions: [FilledButton(onPressed: () async {
+          if (name.text.trim().isEmpty) return;
+          setState(() { profileName = name.text.trim(); birthDate = selectedDob; savingsCycle = cycle; });
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('lastSavingsCycleStart', _cycleStart(DateTime.now()).toIso8601String());
+          await _save();
+          if (ctx.mounted) Navigator.pop(ctx);
+        }, child: const Text('Continue'))],
+      )));
+    name.dispose();
+  }
+
+  Future<void> _processSavingsCycle() async {
+    final prefs = await SharedPreferences.getInstance();
+    final currentStart = _cycleStart(DateTime.now());
+    final stored = prefs.getString('lastSavingsCycleStart');
+    if (stored == null) {
+      await prefs.setString('lastSavingsCycleStart', currentStart.toIso8601String());
+      return;
+    }
+    final previousStart = DateTime.tryParse(stored);
+    if (previousStart == null || !currentStart.isAfter(previousStart)) return;
+    final cycleEntries = entries.where((e) =>
+      !e.date.isBefore(previousStart) && e.date.isBefore(currentStart));
+    final cycleIncome = cycleEntries.where((e) => e.income).fold<double>(0, (s, e) => s + e.amount);
+    final cycleExpenses = cycleEntries.where((e) => !e.income).fold<double>(0, (s, e) => s + e.amount);
+    final leftover = cycleIncome - cycleExpenses;
+    if (leftover > 0) {
+      setState(() => goalSaved += leftover);
+    }
+    await prefs.setString('lastSavingsCycleStart', currentStart.toIso8601String());
+    await _save();
+    if (leftover > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${money(leftover)} leftover moved to savings!')));
+    }
+  }
+
   Future<void> _editEntry({Entry? old, int? index}) async {
     final title = TextEditingController(text: old?.title ?? '');
     final amount = TextEditingController(text: old == null ? '' : old.amount.toStringAsFixed(0));
-    String category = old == null || old.category == 'Income' ? 'Food' : old.category;
     bool isIncome = old?.income ?? false;
+    String category = old?.category ?? (isIncome ? 'Pocket Money' : 'Food');
+    if (isIncome && !incomeSources.contains(category)) category = 'Other';
+    if (!isIncome && !categories.contains(category)) category = 'Food';
     await showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: panel,
       builder: (sheet) => StatefulBuilder(builder: (context, setSheet) => Padding(
         padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.of(context).viewInsets.bottom + 22),
@@ -109,8 +193,9 @@ class _PocketProHomeState extends State<PocketProHome> {
           const SizedBox(height: 10),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (₹)')),
           SwitchListTile(contentPadding: EdgeInsets.zero, activeThumbColor: lime, title: const Text('This is income'), value: isIncome, onChanged: (v) => setSheet(() => isIncome = v)),
-          DropdownButtonFormField<String>(initialValue: category, decoration: const InputDecoration(labelText: 'Category'),
-            items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+          DropdownButtonFormField<String>(key: ValueKey(isIncome), initialValue: category,
+            decoration: InputDecoration(labelText: isIncome ? 'Income source' : 'Expense category'),
+            items: (isIncome ? incomeSources : categories).map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
             onChanged: (v) { if (v != null) setSheet(() => category = v); }),
           const SizedBox(height: 16),
           SizedBox(width: double.infinity, child: FilledButton(
@@ -122,7 +207,7 @@ class _PocketProHomeState extends State<PocketProHome> {
                 return;
               }
               setState(() {
-                final item = Entry(title: title.text.trim(), category: isIncome ? 'Income' : category,
+                final item = Entry(title: title.text.trim(), category: category,
                   amount: n, income: isIncome, date: old?.date);
                 if (index == null) { entries.insert(0, item); } else { entries[index] = item; }
               });
@@ -166,7 +251,7 @@ class _PocketProHomeState extends State<PocketProHome> {
     appBar: AppBar(backgroundColor: navy, title: const Row(children: [
       Icon(Icons.account_balance_wallet_rounded, color: lime, size: 30), SizedBox(width: 10),
       Text('PocketPro', style: TextStyle(fontWeight: FontWeight.w800))]),
-      actions: [IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: const Icon(Icons.info_outline, color: muted))]),
+      actions: [IconButton(tooltip: 'Profile and savings settings', onPressed: _profileSetup, icon: const Icon(Icons.settings, color: muted)), IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: const Icon(Icons.info_outline, color: muted))]),
     body: loading ? const Center(child: CircularProgressIndicator(color: lime)) :
       Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920),
         child: IndexedStack(index: tab, children: [_home(), _insights(), _goals()]))),
@@ -181,6 +266,8 @@ class _PocketProHomeState extends State<PocketProHome> {
       onPressed: () => _editEntry(), backgroundColor: lime, foregroundColor: navy,
       icon: const Icon(Icons.add), label: const Text('Add transaction')) : null);
 
+  bool get _isBirthday => birthDate != null && birthDate!.day == DateTime.now().day && birthDate!.month == DateTime.now().month;
+
   Widget _home() {
     final progress = (spent / budget).clamp(0.0, 1.0).toDouble();
     final shown = entries.where((e) => e.title.toLowerCase().contains(search.toLowerCase()) || e.category.toLowerCase().contains(search.toLowerCase())).toList();
@@ -189,7 +276,7 @@ class _PocketProHomeState extends State<PocketProHome> {
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.bold)),
           SizedBox(height: 7), Text('Good to see you 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-          SizedBox(height: 4), Text('Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
+          SizedBox(height: 4), Text(_isBirthday ? 'Happy birthday! 🎂 Wishing you an amazing year.' : 'Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
         ])),
         Container(width: 46, height: 46, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
           child: const Icon(Icons.person_outline_rounded, color: lime, size: 25)),
@@ -337,7 +424,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       Icon(e.income ? Icons.savings_rounded : Icons.receipt_long_rounded, color: e.income ? lime : coral),
       const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text('${e.category} · ${e.date.day}/${e.date.month}', style: const TextStyle(color: muted, fontSize: 11))])),
+        Text('${e.income ? 'Source: ' : ''}${e.category} · ${e.date.day}/${e.date.month}', style: const TextStyle(color: muted, fontSize: 11))])),
       Text('${e.income ? '+' : '-'}${money(e.amount)}', style: TextStyle(color: e.income ? lime : coral, fontWeight: FontWeight.bold)),
       PopupMenuButton<String>(color: panel, icon: const Icon(Icons.more_vert, color: muted, size: 19),
         onSelected: (v) { if (v == 'edit') _editEntry(old: e, index: i); if (v == 'delete') _delete(i); },
