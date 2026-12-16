@@ -284,7 +284,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       Icon(Icons.account_balance_wallet_rounded, color: lime, size: 30), SizedBox(width: 10),
       Text('PocketPro', style: TextStyle(fontWeight: FontWeight.w800))]),
       actions: [IconButton(tooltip: 'Customise theme', onPressed: _chooseTheme, icon: Icon(Icons.palette_outlined, color: lime)), IconButton(tooltip: 'Profile and savings settings', onPressed: _profileSetup, icon: Icon(Icons.settings, color: muted)), IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: Icon(Icons.info_outline, color: muted))]),
-    body: loading ? const Center(child: CircularProgressIndicator(color: lime)) :
+    body: loading ? Center(child: CircularProgressIndicator(color: lime)) :
       Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920),
         child: IndexedStack(index: tab, children: [_home(), _insights(), _goals()]))),
     bottomNavigationBar: NavigationBar(backgroundColor: const Color(0xFF111B2B), indicatorColor: lime.withValues(alpha: .18),
@@ -307,7 +307,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       Row(children: [
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.bold)),
-          SizedBox(height: 7), Text('Good to see you 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+          SizedBox(height: 7), Text('Good to see you, ${profileName.isEmpty ? 'there' : profileName} 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
           SizedBox(height: 4), Text(_isBirthday ? 'Happy birthday! 🎂 Wishing you an amazing year.' : 'Here is your financial snapshot.', style: TextStyle(color: muted, fontSize: 12)),
         ])),
         Container(width: 46, height: 46, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
@@ -403,7 +403,7 @@ class _PocketProHomeState extends State<PocketProHome> {
             Text('${money(goalSaved)} saved', style: TextStyle(color: lime, fontWeight: FontWeight.bold)),
             Text('${(progress * 100).round()}%', style: TextStyle(color: muted))]),
           const SizedBox(height: 10), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
-            value: progress, minHeight: 11, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
+            value: progress, minHeight: 11, backgroundColor: navy, valueColor: AlwaysStoppedAnimation(lime))),
           const SizedBox(height: 10), Text('${money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble())} to go', style: TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 18),
           OutlinedButton.icon(onPressed: () => _editNumber('Savings goal', 'Target amount (₹)', goalTarget, (v) => goalTarget = v),
