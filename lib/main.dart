@@ -236,13 +236,33 @@ class _PocketProHomeState extends State<PocketProHome> {
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a title and valid amount.')));
                 return;
               }
+              final wasNew = index == null;
               setState(() {
                 final item = Entry(title: title.text.trim(), category: category,
                   amount: n, income: isIncome, date: old?.date);
-                if (index == null) { entries.insert(0, item); } else { entries[index] = item; }
+                if (wasNew) { entries.insert(0, item); } else { entries[index!] = item; }
               });
               await _save();
               if (sheet.mounted) Navigator.pop(sheet);
+              if (mounted) {
+                final addingMoney = isIncome;
+                final message = wasNew
+                    ? (addingMoney ? ' cha-ching! ${money(n)} added. Your wallet just got a glow-up 💸' : ' ${money(n)} spent. The money has left the chat 🫡')
+                    : 'Transaction updated. Keeping the money lore accurate ✨';
+                ScaffoldMessenger.of(this.context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: addingMoney ? const Color(0xFF24453F) : const Color(0xFF493039),
+                    duration: const Duration(seconds: 3),
+                    content: Row(children: [
+                      Icon(addingMoney ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                        color: addingMoney ? lime : coral),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(message.trim())),
+                    ]),
+                  ));
+              }
             }, child: Text(old == null ? 'Save transaction' : 'Update transaction'))),
         ])))));
     title.dispose(); amount.dispose();
@@ -306,7 +326,7 @@ class _PocketProHomeState extends State<PocketProHome> {
         const SizedBox(height: 7),
         Text('Hey, ${profileName.isEmpty ? 'there' : profileName} 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        Text(_isBirthday ? 'Happy birthday! 🎂 Today, the budget can take a day off.' : 'Your money, minus the plot twists.', style: TextStyle(color: muted, fontSize: 12)),
+        Text(_isBirthday ? 'Happy birthday! 🎂 Main character energy today.' : 'Your money, minus the plot twists. Stay iconic.', style: TextStyle(color: muted, fontSize: 12)),
       ]),
       const SizedBox(height: 20),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
@@ -315,7 +335,14 @@ class _PocketProHomeState extends State<PocketProHome> {
         boxShadow: [BoxShadow(color: lime.withValues(alpha: .06), blurRadius: 28, offset: const Offset(0, 12))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('TOTAL BALANCE', style: const TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
-          const SizedBox(height: 8), Text(money(income - spent), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          AnimatedSwitcher(duration: const Duration(milliseconds: 550),
+            switchInCurve: Curves.easeOutBack, switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(scale: Tween<double>(begin: .82, end: 1).animate(animation), child: child)),
+            child: Text(money(income - spent), key: ValueKey(income - spent),
+              style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800))),
           const SizedBox(height: 18), Row(children: [
             Expanded(child: _summary('Income', money(income), lime, Icons.arrow_downward)),
             Expanded(child: _summary('Expenses', money(spent), coral, Icons.arrow_upward)),
@@ -345,7 +372,7 @@ class _PocketProHomeState extends State<PocketProHome> {
     final max = sorted.isEmpty ? 1.0 : sorted.first.value;
     return ListView(padding: const EdgeInsets.all(20), children: [
       const Text('Spending insights', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6), const Text('Understand where your money goes.', style: const TextStyle(color: muted)),
+      const SizedBox(height: 6), const Text('The receipts never lie. 👀', style: TextStyle(color: muted)),
       const SizedBox(height: 20),
       _card('Last 7 days', _weeklySpending()),
       const SizedBox(height: 16),
@@ -375,7 +402,7 @@ class _PocketProHomeState extends State<PocketProHome> {
     final progress = (goalSaved / goalTarget).clamp(0.0, 1.0).toDouble();
     return ListView(padding: const EdgeInsets.all(20), children: [
       const Text('Savings goals', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6), const Text('Small steps today, bigger plans tomorrow.', style: const TextStyle(color: muted)),
+      const SizedBox(height: 6), const Text('Future you is already saying thank you. ✨', style: TextStyle(color: muted)),
       const SizedBox(height: 22),
       Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
         gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
