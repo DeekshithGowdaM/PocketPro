@@ -240,8 +240,10 @@ class _PocketProHomeState extends State<PocketProHome> {
       _card('Last 7 days', _weeklySpending()),
       const SizedBox(height: 16),
       Row(children: [
-        Expanded(child: _stat('Income'
-        const SizedBox(width: 12), Expanded(child: _stat('Spent', money(spent), coral, Icons.north_east))]),
+        Expanded(child: _stat('Income', money(income), lime, Icons.south_west)),
+        const SizedBox(width: 12),
+        Expanded(child: _stat('Spent', money(spent), coral, Icons.north_east)),
+      ]),
       const SizedBox(height: 20),
       _card('Expenses by category', sorted.isEmpty ? const Text('Add expenses to see your breakdown.', style: TextStyle(color: muted)) :
         Column(children: sorted.map((item) {
