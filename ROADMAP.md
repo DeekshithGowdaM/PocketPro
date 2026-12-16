@@ -1,27 +1,20 @@
 # PocketPro Roadmap
 
-## Milestone 1 — App foundation
-- [x] Flutter package configuration
-- [x] Dark navy and lime dashboard starter
-- [x] Sample income and expense transactions
-- [x] Add transaction form
-- [ ] Persistent local storage
+## Current — Premium fintech foundation
+- [x] Flutter Android and Web project
+- [x] Dark navy + lime visual identity
+- [x] Dashboard, balance and budget overview
+- [x] Add, edit, delete and search transactions
+- [x] Local persistence with SharedPreferences
+- [x] Insights with category breakdown and seven-day spending chart
+- [x] Savings goal tracking
 
-## Milestone 2 — Expense tracking
-- [ ] Edit and delete transactions
-- [ ] Category filters and history
-
-## Milestone 3 — Budgeting
-- [ ] Monthly budget setup
-- [ ] Category limits and alerts
-
-## Milestone 4 — Insights and savings
-- [ ] Spending charts
-- [ ] Savings goals
-- [ ] Export transactions
-
-## Milestone 5 — Quality and release
-- [ ] Tests and accessibility
-- [ ] App icon and release builds
+## Next milestones
+- [ ] Student profile and app settings
+- [ ] Category-specific budgets
+- [ ] Recurring transactions and bill reminders
+- [ ] Monthly reports and PDF export
+- [ ] Data backup and optional account-based cloud sync
+- [ ] Automated tests and Android release build
 
 Developer: Deekshith Gowda
