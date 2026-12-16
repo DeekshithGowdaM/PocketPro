@@ -174,7 +174,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       icon: const Icon(Icons.add), label: const Text('Add transaction')) : null);
 
   Widget _home() {
-    final progress = (spent / budget).clamp(0.0, 1.0);
+    final progress = (spent / budget).clamp(0.0, 1.0).toDouble();
     final shown = entries.where((e) => e.title.toLowerCase().contains(search.toLowerCase()) || e.category.toLowerCase().contains(search.toLowerCase())).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 90), children: [
       const Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -231,7 +231,7 @@ class _PocketProHomeState extends State<PocketProHome> {
             Row(children: [Expanded(child: Text(item.key, style: const TextStyle(fontWeight: FontWeight.w600))),
               Text(money(item.value) + ' · ' + pct.toString() + '%', style: const TextStyle(color: muted, fontSize: 12))]),
             const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
-              value: (item.value / max).clamp(0.0, 1.0), minHeight: 9, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
+              value: (item.value / max).clamp(0.0, 1.0).toDouble(), minHeight: 9, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
           ]));
         }).toList())),
       const SizedBox(height: 16), _card('Money summary', Column(children: [
@@ -241,7 +241,7 @@ class _PocketProHomeState extends State<PocketProHome> {
   }
 
   Widget _goals() {
-    final progress = (goalSaved / goalTarget).clamp(0.0, 1.0);
+    final progress = (goalSaved / goalTarget).clamp(0.0, 1.0).toDouble();
     return ListView(padding: const EdgeInsets.all(20), children: [
       const Text('Savings goals', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6), const Text('Small steps today, bigger plans tomorrow.', style: TextStyle(color: muted)),
@@ -258,7 +258,7 @@ class _PocketProHomeState extends State<PocketProHome> {
             Text((progress * 100).round().toString() + '%', style: const TextStyle(color: muted))]),
           const SizedBox(height: 10), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
             value: progress, minHeight: 11, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
-          const SizedBox(height: 10), Text(money((goalTarget - goalSaved).clamp(0, double.infinity)) + ' to go', style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 10), Text(money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble()) + ' to go', style: const TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 18),
           OutlinedButton.icon(onPressed: () => _editNumber('Savings goal', 'Target amount (₹)', goalTarget, (v) => goalTarget = v),
             icon: const Icon(Icons.edit_outlined), label: const Text('Edit target'),
