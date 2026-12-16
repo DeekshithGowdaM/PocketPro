@@ -217,7 +217,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       const SizedBox(height: 9),
       ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
       const SizedBox(height: 8),
-      Text(progress >= 1 ? 'You have reached your monthly budget.' : ${money(budget - spent)} remaining this month, style: const TextStyle(color: muted, fontSize: 12)),
+      Text(progress >= 1 ? 'You have reached your monthly budget.' : '${money(budget - spent)} remaining this month', style: const TextStyle(color: muted, fontSize: 12)),
       const SizedBox(height: 24), const Text('Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 10),
       TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search transactions')),
@@ -279,7 +279,7 @@ class _PocketProHomeState extends State<PocketProHome> {
             Text('${(progress * 100).round()}%', style: const TextStyle(color: muted))]),
           const SizedBox(height: 10), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
             value: progress, minHeight: 11, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
-          const SizedBox(height: 10), Text(${money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble())} to go, style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 10), Text('${money((goalTarget - goalSaved).clamp(0, double.infinity).toDouble())} to go', style: const TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 18),
           OutlinedButton.icon(onPressed: () => _editNumber('Savings goal', 'Target amount (₹)', goalTarget, (v) => goalTarget = v),
             icon: const Icon(Icons.edit_outlined), label: const Text('Edit target'),
