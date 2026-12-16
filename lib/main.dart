@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const PocketProApp());
 
@@ -6,183 +8,305 @@ const navy = Color(0xFF0B1220);
 const panel = Color(0xFF151F30);
 const lime = Color(0xFFC5F467);
 const muted = Color(0xFF91A0B5);
+const coral = Color(0xFFFFA69B);
+const categories = ['Food', 'Travel', 'Education', 'Shopping', 'Bills', 'Health', 'Other'];
+
+class Entry {
+  Entry({required this.title, required this.category, required this.amount, required this.income, DateTime? date})
+      : date = date ?? DateTime.now();
+  final String title, category;
+  final double amount;
+  final bool income;
+  final DateTime date;
+  Map<String, dynamic> toJson() => {'title': title, 'category': category, 'amount': amount, 'income': income, 'date': date.toIso8601String()};
+  factory Entry.fromJson(Map<String, dynamic> j) => Entry(
+    title: j['title'], category: j['category'], amount: (j['amount'] as num).toDouble(),
+    income: j['income'], date: DateTime.tryParse(j['date'] ?? '') ?? DateTime.now());
+}
 
 class PocketProApp extends StatelessWidget {
   const PocketProApp({super.key});
-
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'PocketPro',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: navy,
-      colorScheme: const ColorScheme.dark(primary: lime, surface: panel),
-      useMaterial3: true,
-    ),
-    home: const DashboardPage(),
-  );
+    title: 'PocketPro', debugShowCheckedModeBanner: false,
+    theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: navy,
+      colorScheme: const ColorScheme.dark(primary: lime, surface: panel), useMaterial3: true,
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: navy,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
+    home: const PocketProHome());
 }
 
-class Entry {
-  Entry(this.title, this.category, this.amount, this.income);
-  final String title;
-  final String category;
-  final double amount;
-  final bool income;
-}
-
-class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+class PocketProHome extends StatefulWidget {
+  const PocketProHome({super.key});
   @override
-  State<DashboardPage> createState() => _DashboardPageState();
+  State<PocketProHome> createState() => _PocketProHomeState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
-  final entries = <Entry>[
-    Entry('Monthly allowance', 'Income', 5000, true),
-    Entry('College lunch', 'Food', 120, false),
-    Entry('Bus pass', 'Travel', 450, false),
-    Entry('Notebook', 'Education', 85, false),
-  ];
+class _PocketProHomeState extends State<PocketProHome> {
+  final entries = <Entry>[];
+  int tab = 0;
+  bool loading = true;
+  String search = '';
+  double budget = 3000, goalTarget = 10000, goalSaved = 1500;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString('entries');
+    if (raw == null) {
+      entries.addAll([
+        Entry(title: 'Monthly allowance', category: 'Income', amount: 5000, income: true),
+        Entry(title: 'College lunch', category: 'Food', amount: 120, income: false),
+        Entry(title: 'Bus pass', category: 'Travel', amount: 450, income: false),
+        Entry(title: 'Notebook', category: 'Education', amount: 85, income: false),
+      ]);
+    } else {
+      try { entries.addAll((jsonDecode(raw) as List).map((e) => Entry.fromJson(e))); } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      budget = p.getDouble('budget') ?? 3000;
+      goalTarget = p.getDouble('goalTarget') ?? 10000;
+      goalSaved = p.getDouble('goalSaved') ?? 1500;
+      loading = false;
+    });
+    await _save();
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('entries', jsonEncode(entries.map((e) => e.toJson()).toList()));
+    await p.setDouble('budget', budget);
+    await p.setDouble('goalTarget', goalTarget);
+    await p.setDouble('goalSaved', goalSaved);
+  }
 
   double get income => entries.where((e) => e.income).fold(0, (s, e) => s + e.amount);
   double get spent => entries.where((e) => !e.income).fold(0, (s, e) => s + e.amount);
-  String money(double value) => '₹' + value.toStringAsFixed(0);
+  String money(double n) => '₹' + n.toStringAsFixed(0);
 
-  Future<void> addEntry() async {
-    final title = TextEditingController();
-    final amount = TextEditingController();
-    String category = 'Food';
-    bool isIncome = false;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: panel,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(context).viewInsets.bottom + 24),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Add transaction', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            TextField(controller: title, decoration: const InputDecoration(labelText: 'Title')),
-            TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (₹)')),
-            SwitchListTile(contentPadding: EdgeInsets.zero, activeColor: lime, title: const Text('This is income'), value: isIncome, onChanged: (v) => setSheetState(() => isIncome = v)),
-            DropdownButtonFormField<String>(
-              value: category,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: ['Food', 'Travel', 'Education', 'Shopping', 'Bills', 'Other'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-              onChanged: (v) { if (v != null) setSheetState(() => category = v); },
-            ),
-            const SizedBox(height: 18),
-            SizedBox(width: double.infinity, child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: navy),
-              onPressed: () {
-                final value = double.tryParse(amount.text.trim());
-                if (title.text.trim().isEmpty || value == null || value <= 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a title and valid amount.')));
-                  return;
-                }
-                setState(() => entries.insert(0, Entry(title.text.trim(), isIncome ? 'Income' : category, value, isIncome)));
-                Navigator.pop(sheetContext);
-              },
-              child: const Text('Save transaction'),
-            )),
-          ]),
-        ),
-      ),
-    );
-    title.dispose();
-    amount.dispose();
+  Future<void> _editEntry({Entry? old, int? index}) async {
+    final title = TextEditingController(text: old?.title ?? '');
+    final amount = TextEditingController(text: old == null ? '' : old.amount.toStringAsFixed(0));
+    String category = old == null || old.category == 'Income' ? 'Food' : old.category;
+    bool isIncome = old?.income ?? false;
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: panel,
+      builder: (sheet) => StatefulBuilder(builder: (context, setSheet) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.of(context).viewInsets.bottom + 22),
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(old == null ? 'Add transaction' : 'Edit transaction', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 14),
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'Title')),
+          const SizedBox(height: 10),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (₹)')),
+          SwitchListTile(contentPadding: EdgeInsets.zero, activeColor: lime, title: const Text('This is income'), value: isIncome, onChanged: (v) => setSheet(() => isIncome = v)),
+          DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Category'),
+            items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+            onChanged: (v) { if (v != null) setSheet(() => category = v); }),
+          const SizedBox(height: 16),
+          SizedBox(width: double.infinity, child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: navy),
+            onPressed: () async {
+              final n = double.tryParse(amount.text.trim());
+              if (title.text.trim().isEmpty || n == null || n <= 0) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a title and valid amount.')));
+                return;
+              }
+              setState(() {
+                final item = Entry(title: title.text.trim(), category: isIncome ? 'Income' : category,
+                  amount: n, income: isIncome, date: old?.date);
+                if (index == null) { entries.insert(0, item); } else { entries[index] = item; }
+              });
+              await _save();
+              if (sheet.mounted) Navigator.pop(sheet);
+            }, child: Text(old == null ? 'Save transaction' : 'Update transaction'))),
+        ]))));
+    title.dispose(); amount.dispose();
+  }
+
+  Future<void> _delete(int i) async {
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      backgroundColor: panel, title: const Text('Delete transaction?'),
+      content: Text('Remove "' + entries[i].title + '" from history?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+      ]));
+    if (ok == true) { setState(() => entries.removeAt(i)); await _save(); }
+  }
+
+  Future<void> _editNumber(String heading, String label, double current, ValueChanged<double> update) async {
+    final c = TextEditingController(text: current.toStringAsFixed(0));
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: panel, title: Text(heading),
+      content: TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: label)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: navy), onPressed: () async {
+          final n = double.tryParse(c.text.trim());
+          if (n == null || n <= 0) return;
+          setState(() => update(n)); await _save();
+          if (ctx.mounted) Navigator.pop(ctx);
+        }, child: const Text('Save')),
+      ]));
+    c.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    const budget = 3000.0;
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(backgroundColor: navy, title: const Row(children: [
+      Icon(Icons.account_balance_wallet_rounded, color: lime, size: 30), SizedBox(width: 10),
+      Text('PocketPro', style: TextStyle(fontWeight: FontWeight.w800))]),
+      actions: [IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: const Icon(Icons.info_outline, color: muted))]),
+    body: loading ? const Center(child: CircularProgressIndicator(color: lime)) :
+      IndexedStack(index: tab, children: [_home(), _insights(), _goals()]),
+    bottomNavigationBar: NavigationBar(backgroundColor: panel, indicatorColor: lime.withOpacity(.16),
+      selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
+        NavigationDestination(icon: Icon(Icons.bar_chart_rounded), label: 'Insights'),
+        NavigationDestination(icon: Icon(Icons.flag_rounded), label: 'Goals'),
+      ]),
+    floatingActionButton: tab == 0 ? FloatingActionButton.extended(
+      onPressed: () => _editEntry(), backgroundColor: lime, foregroundColor: navy,
+      icon: const Icon(Icons.add), label: const Text('Add transaction')) : null);
+
+  Widget _home() {
     final progress = (spent / budget).clamp(0.0, 1.0);
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: navy,
-        title: const Row(children: [
-          Icon(Icons.account_balance_wallet_rounded, color: lime, size: 30),
-          SizedBox(width: 10),
-          Text('PocketPro', style: TextStyle(fontWeight: FontWeight.w800)),
-        ]),
-        actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded, color: muted))],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: addEntry,
-        backgroundColor: lime,
-        foregroundColor: navy,
-        icon: const Icon(Icons.add),
-        label: const Text('Add expense'),
-      ),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 100), children: [
-        const Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 11, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        const Text('Hey, student 👋', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: lime.withOpacity(0.22)),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('TOTAL BALANCE', style: TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
-            const SizedBox(height: 8),
-            Text(money(income - spent), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 18),
-            Row(children: [
-              Expanded(child: _summary('Income', money(income), lime, Icons.arrow_downward)),
-              Expanded(child: _summary('Expenses', money(spent), const Color(0xFFFFA69B), Icons.arrow_upward)),
-            ]),
+    final shown = entries.where((e) => e.title.toLowerCase().contains(search.toLowerCase()) || e.category.toLowerCase().contains(search.toLowerCase())).toList();
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 90), children: [
+      const Text('YOUR MONEY, IN CONTROL', style: TextStyle(color: muted, letterSpacing: 1.5, fontSize: 11, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8), const Text('Hey, student 👋', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 20),
+      Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
+        borderRadius: BorderRadius.circular(24), border: Border.all(color: lime.withOpacity(.22))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('TOTAL BALANCE', style: TextStyle(color: Color(0xFFB7C6B7), fontSize: 11, letterSpacing: 1.4)),
+          const SizedBox(height: 8), Text(money(income - spent), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 18), Row(children: [
+            Expanded(child: _summary('Income', money(income), lime, Icons.arrow_downward)),
+            Expanded(child: _summary('Expenses', money(spent), coral, Icons.arrow_upward)),
           ]),
-        ),
-        const SizedBox(height: 24),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Monthly budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          Text(money(spent) + ' / ' + money(budget), style: const TextStyle(color: muted, fontSize: 12)),
-        ]),
-        const SizedBox(height: 12),
-        ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: const AlwaysStoppedAnimation(lime))),
-        const SizedBox(height: 8),
-        Text((progress * 100).round().toString() + '% of your monthly budget used', style: const TextStyle(color: muted, fontSize: 12)),
-        const SizedBox(height: 26),
-        const Text('Recent transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        ...entries.map(_entryTile),
-        const SizedBox(height: 24),
-        const Center(child: Text('Developed by Deekshith Gowda', style: TextStyle(color: muted, fontSize: 12))),
-      ])),
-    );
+        ])),
+      const SizedBox(height: 22),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        const Text('Monthly budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        TextButton(onPressed: () => _editNumber('Monthly budget', 'Budget amount (₹)', budget, (v) => budget = v), child: const Text('Edit budget'))]),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text(money(spent) + ' / ' + money(budget), style: const TextStyle(color: muted, fontSize: 12)),
+        Text((progress * 100).round().toString() + '%', style: TextStyle(color: progress >= 1 ? coral : lime, fontWeight: FontWeight.bold))]),
+      const SizedBox(height: 9),
+      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: panel, valueColor: AlwaysStoppedAnimation(progress >= 1 ? coral : lime))),
+      const SizedBox(height: 8),
+      Text(progress >= 1 ? 'You have reached your monthly budget.' : money(budget - spent) + ' remaining this month', style: const TextStyle(color: muted, fontSize: 12)),
+      const SizedBox(height: 24), const Text('Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 10),
+      TextField(onChanged: (v) => setState(() => search = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search transactions')),
+      const SizedBox(height: 12),
+      if (shown.isEmpty) const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No transactions found.', style: TextStyle(color: muted)))),
+      ...shown.map((e) => _entryTile(e, entries.indexOf(e))),
+      const SizedBox(height: 20), const Center(child: Text('Developed by Deekshith Gowda', style: TextStyle(color: muted, fontSize: 12))),
+    ]);
+  }
+
+  Widget _insights() {
+    final totals = <String, double>{};
+    for (final e in entries.where((e) => !e.income)) { totals[e.category] = (totals[e.category] ?? 0) + e.amount; }
+    final sorted = totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final max = sorted.isEmpty ? 1.0 : sorted.first.value;
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('Spending insights', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6), const Text('Understand where your money goes.', style: TextStyle(color: muted)),
+      const SizedBox(height: 20), Row(children: [
+        Expanded(child: _stat('Income', money(income), lime, Icons.south_west)),
+        const SizedBox(width: 12), Expanded(child: _stat('Spent', money(spent), coral, Icons.north_east))]),
+      const SizedBox(height: 20),
+      _card('Expenses by category', sorted.isEmpty ? const Text('Add expenses to see your breakdown.', style: TextStyle(color: muted)) :
+        Column(children: sorted.map((item) {
+          final pct = spent == 0 ? 0 : (item.value / spent * 100).round();
+          return Padding(padding: const EdgeInsets.only(bottom: 17), child: Column(children: [
+            Row(children: [Expanded(child: Text(item.key, style: const TextStyle(fontWeight: FontWeight.w600))),
+              Text(money(item.value) + ' · ' + pct.toString() + '%', style: const TextStyle(color: muted, fontSize: 12))]),
+            const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
+              value: (item.value / max).clamp(0.0, 1.0), minHeight: 9, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
+          ]));
+        }).toList())),
+      const SizedBox(height: 16), _card('Money summary', Column(children: [
+        _line('Income received', money(income), lime), _line('Expenses recorded', money(spent), coral),
+        const Divider(color: muted), _line('Current balance', money(income - spent), Colors.white)])),
+    ]);
+  }
+
+  Widget _goals() {
+    final progress = (goalSaved / goalTarget).clamp(0.0, 1.0);
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('Savings goals', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6), const Text('Small steps today, bigger plans tomorrow.', style: TextStyle(color: muted)),
+      const SizedBox(height: 22),
+      Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF263B36), Color(0xFF172B2B)]),
+        borderRadius: BorderRadius.circular(24), border: Border.all(color: lime.withOpacity(.22))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.flag_rounded, color: lime, size: 32), const SizedBox(height: 14),
+          const Text('MY SAVINGS TARGET', style: TextStyle(color: muted, fontSize: 11, letterSpacing: 1.3)),
+          const SizedBox(height: 8), Text(money(goalTarget), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 18), Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(money(goalSaved) + ' saved', style: const TextStyle(color: lime, fontWeight: FontWeight.bold)),
+            Text((progress * 100).round().toString() + '%', style: const TextStyle(color: muted))]),
+          const SizedBox(height: 10), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
+            value: progress, minHeight: 11, backgroundColor: navy, valueColor: const AlwaysStoppedAnimation(lime))),
+          const SizedBox(height: 10), Text(money((goalTarget - goalSaved).clamp(0, double.infinity)) + ' to go', style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 18),
+          OutlinedButton.icon(onPressed: () => _editNumber('Savings goal', 'Target amount (₹)', goalTarget, (v) => goalTarget = v),
+            icon: const Icon(Icons.edit_outlined), label: const Text('Edit target'),
+            style: OutlinedButton.styleFrom(foregroundColor: lime, side: const BorderSide(color: lime))),
+          TextButton.icon(onPressed: () => _editNumber('Update savings', 'Amount saved (₹)', goalSaved, (v) => goalSaved = v),
+            icon: const Icon(Icons.savings_outlined), label: const Text('Update saved amount')),
+        ])),
+      const SizedBox(height: 18), _card('A quick tip', const Text(
+        'Try setting aside a small amount whenever you receive your allowance. Consistency matters more than the size of the first deposit.',
+        style: TextStyle(color: muted, height: 1.5))),
+      const SizedBox(height: 20), const Center(child: Text('Developed by Deekshith Gowda', style: TextStyle(color: muted, fontSize: 12))),
+    ]);
   }
 
   Widget _summary(String label, String value, Color color, IconData icon) => Row(children: [
-    Icon(icon, color: color, size: 18),
-    const SizedBox(width: 7),
+    Icon(icon, color: color, size: 18), const SizedBox(width: 7),
     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label, style: const TextStyle(color: muted, fontSize: 11)),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
-    ]),
-  ]);
+      Text(value, style: const TextStyle(fontWeight: FontWeight.bold))])]);
 
-  Widget _entryTile(Entry entry) {
-    final color = entry.income ? lime : const Color(0xFFFFA69B);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
-      child: Row(children: [
-        Icon(entry.income ? Icons.savings_rounded : Icons.receipt_long_rounded, color: color),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(entry.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text(entry.category, style: const TextStyle(color: muted, fontSize: 12)),
-        ])),
-        Text((entry.income ? '+' : '-') + money(entry.amount), style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-      ]),
-    );
-  }
+  Widget _entryTile(Entry e, int i) => Container(margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(17)),
+    child: Row(children: [
+      Icon(e.income ? Icons.savings_rounded : Icons.receipt_long_rounded, color: e.income ? lime : coral),
+      const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(e.category + ' · ' + e.date.day.toString() + '/' + e.date.month.toString(), style: const TextStyle(color: muted, fontSize: 11))])),
+      Text((e.income ? '+' : '-') + money(e.amount), style: TextStyle(color: e.income ? lime : coral, fontWeight: FontWeight.bold)),
+      PopupMenuButton<String>(color: panel, icon: const Icon(Icons.more_vert, color: muted, size: 19),
+        onSelected: (v) { if (v == 'edit') _editEntry(old: e, index: i); if (v == 'delete') _delete(i); },
+        itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Delete'))]),
+    ]));
+
+  Widget _stat(String title, String value, Color color, IconData icon) => Container(padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: color), const SizedBox(height: 12),
+      Text(title, style: const TextStyle(color: muted, fontSize: 12)),
+      Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))]));
+
+  Widget _card(String title, Widget child) => Container(padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 18), child]));
+
+  Widget _line(String title, String value, Color color) => Padding(padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(children: [Expanded(child: Text(title, style: const TextStyle(color: muted))),
+      Text(value, style: TextStyle(color: color, fontWeight: FontWeight.bold))]));
 }
