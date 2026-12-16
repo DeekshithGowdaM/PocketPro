@@ -122,7 +122,7 @@ class _PocketProHomeState extends State<PocketProHome> {
               await _save();
               if (sheet.mounted) Navigator.pop(sheet);
             }, child: Text(old == null ? 'Save transaction' : 'Update transaction'))),
-        ]))));
+        ])))));
     title.dispose(); amount.dispose();
   }
 
