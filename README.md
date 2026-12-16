@@ -1,39 +1,27 @@
 # PocketPro 💸
 
-A student-first personal finance tracker built with Flutter.
+A student-first personal finance tracker built with Flutter for Android and Web.
 
-**Design:** Dark navy + lime green  
+**Design:** Premium fintech, dark navy + lime green  
 **Developer:** Deekshith Gowda
 
-## Product vision
-PocketPro helps students understand where their money goes, set budgets, and build better spending habits.
+## Features
+- Dashboard with balance, income, expenses and monthly budget progress
+- Add, edit, delete and search transactions
+- Spending insights with a last-seven-days chart and category breakdown
+- Savings target and saved-amount tracking
+- Local persistence with SharedPreferences
+- Responsive content layout for Android and Web
 
-## Planned features
-- Dashboard with balance, income, expenses, and budget overview
-- Add, edit, and delete transactions
-- Spending categories
-- Monthly budgets and progress indicators
-- Spending analytics
-- Savings goals
+## Run locally
+1. Install Flutter: https://docs.flutter.dev/get-started/install
+2. Fetch dependencies: `flutter pub get`
+3. Run in Chrome: `flutter run -d chrome`
+4. Run on a connected Android device: `flutter run`
 
-## Planned structure
-```
-lib/
-  main.dart
-  app/
-    app.dart
-    theme/
-      app_theme.dart
-  features/
-    dashboard/
-    transactions/
-    budgets/
-    analytics/
-    savings/
-  shared/
-    models/
-    widgets/
-```
+## Notes
+- Data is stored locally on the device/browser. It is not yet synced between devices or backed up to a cloud account.
+- The weekly chart reflects transactions recorded during the current seven-day window.
 
 ## Developer
 Designed and developed by **Deekshith Gowda**.
