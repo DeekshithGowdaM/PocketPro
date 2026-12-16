@@ -48,7 +48,7 @@ class _PocketProHomeState extends State<PocketProHome> {
   int tab = 0;
   bool loading = true;
   String search = '';
-  double budget = 3000, goalTarget = 10000, goalSaved = 1500;
+  double budget = 3000, goalTarget = 10000, goalSaved = 0;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -56,21 +56,27 @@ class _PocketProHomeState extends State<PocketProHome> {
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString('entries');
-    if (raw == null) {
-      entries.addAll([
-        Entry(title: 'Monthly allowance', category: 'Income', amount: 5000, income: true),
-        Entry(title: 'College lunch', category: 'Food', amount: 120, income: false),
-        Entry(title: 'Bus pass', category: 'Travel', amount: 450, income: false),
-        Entry(title: 'Notebook', category: 'Education', amount: 85, income: false),
-      ]);
-    } else {
-      try { entries.addAll((jsonDecode(raw) as List).map((e) => Entry.fromJson(e))); } catch (_) {}
+    if (raw != null) {
+      try {
+        final saved = (jsonDecode(raw) as List).map((e) => Entry.fromJson(e));
+        // Remove the original demo transactions from older PocketPro versions.
+        const demo = <String, double>{
+          'Monthly allowance': 5000,
+          'College lunch': 120,
+          'Bus pass': 450,
+          'Notebook': 85,
+        };
+        entries.addAll(saved.where((e) =>
+          !(demo[e.title] == e.amount &&
+            ((e.title == 'Monthly allowance' && e.income) ||
+             (e.title != 'Monthly allowance' && !e.income)))));
+      } catch (_) {}
     }
     if (!mounted) return;
     setState(() {
       budget = p.getDouble('budget') ?? 3000;
       goalTarget = p.getDouble('goalTarget') ?? 10000;
-      goalSaved = p.getDouble('goalSaved') ?? 1500;
+      goalSaved = p.getDouble('goalSaved') ?? 0;
       loading = false;
     });
     await _save();
