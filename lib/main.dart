@@ -304,7 +304,23 @@ class _PocketProHomeState extends State<PocketProHome> {
       actions: [IconButton(tooltip: 'Customise theme', onPressed: _chooseTheme, icon: Icon(Icons.palette_outlined, color: lime)), IconButton(tooltip: 'Profile and savings settings', onPressed: _profileSetup, icon: Icon(Icons.settings, color: muted)), IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'PocketPro', applicationLegalese: 'Developed by Deekshith Gowda'), icon: Icon(Icons.info_outline, color: muted))]),
     body: loading ? Center(child: CircularProgressIndicator(color: lime)) :
       Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 920),
-        child: IndexedStack(index: tab, children: [_home(), _insights(), _goals()]))),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 420),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0.035, 0), end: Offset.zero)
+                  .animate(animation),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey(tab),
+            child: [ _home(), _insights(), _goals() ][tab],
+          ),
+        ))),
     bottomNavigationBar: NavigationBar(backgroundColor: const Color(0xFF111B2B), indicatorColor: lime.withValues(alpha: .18),
       selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v),
       destinations: const [
@@ -461,7 +477,19 @@ class _PocketProHomeState extends State<PocketProHome> {
       Text(label, style: TextStyle(color: muted, fontSize: 11)),
       Text(value, style: TextStyle(fontWeight: FontWeight.bold))])]);
 
-  Widget _entryTile(Entry e, int i) => Container(margin: const EdgeInsets.only(bottom: 10),
+  Widget _entryTile(Entry e, int i) => TweenAnimationBuilder<double>(
+    key: ValueKey('${e.title}-${e.date.toIso8601String()}-${e.amount}'),
+    tween: Tween<double>(begin: 0, end: 1),
+    duration: Duration(milliseconds: 280 + (i.clamp(0, 6) * 55)),
+    curve: Curves.easeOutCubic,
+    builder: (context, value, child) => Opacity(
+      opacity: value,
+      child: Transform.translate(
+        offset: Offset(0, 14 * (1 - value)),
+        child: child,
+      ),
+    ),
+    child: Container(margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(17)),
     child: Row(children: [
@@ -473,7 +501,7 @@ class _PocketProHomeState extends State<PocketProHome> {
       PopupMenuButton<String>(color: panel, icon: Icon(Icons.more_vert, color: muted, size: 19),
         onSelected: (v) { if (v == 'edit') _editEntry(old: e, index: i); if (v == 'delete') _delete(i); },
         itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Delete'))]),
-    ]));
+    ])));
 
   Widget _stat(String title, String value, Color color, IconData icon) => Container(padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
