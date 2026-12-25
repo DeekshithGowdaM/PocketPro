@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101D32"/><stop offset="1" stop-color="#050B18"/></linearGradient>
+ <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E2FF78"/><stop offset="1" stop-color="#8AD900"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<ellipse cx="252" cy="390" rx="150" ry="24" fill="#9BEA22" opacity=".18" filter="url(#shadow)"/>
+<circle cx="344" cy="145" r="65" fill="url(#lime)"/>
+<circle cx="344" cy="145" r="49" fill="#A5E91C"/>
+<path d="M328 112h42c22 0 29 27 5 34 21 8 12 37-12 37h-9l25 29h-34l-36-43v-18h48c9 0 10-10 0-10h-29z" fill="#102033"/>
+<path d="M91 205q0-34 36-34h224q28 0 28 28v38h-39v-15H127v139q0 25 25 25h215q22 0 22-23v-38h-92q-37 0-37-37t37-37h108q28 0 28 28v89q0 58-58 58H137q-46 0-46-48z" fill="#10253A" stroke="url(#lime)" stroke-width="12" stroke-linejoin="round"/>
+<path d="M139 334h36v40h-36zm58-37h36v77h-36zm58-36h36v113h-36z" fill="url(#lime)" opacity=".9"/>
+<path d="M128 335q69-5 117-45 33-27 60-61" fill="none" stroke="url(#lime)" stroke-width="17" stroke-linecap="round"/>
+<path d="m284 220 31-3-7 31" fill="none" stroke="url(#lime)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="390" cy="303" r="17" fill="url(#lime)"/>
+</svg>
