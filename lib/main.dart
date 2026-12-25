@@ -455,7 +455,6 @@ class _PocketProHomeState extends State<PocketProHome> {
       const SizedBox(height: 12),
       if (shown.isEmpty) Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(entries.isEmpty ? 'No transactions yet. Your wallet is living off-grid 🌱' : 'No matches. Try another search 🔎', textAlign: TextAlign.center, style: const TextStyle(color: muted)))),
       ...shown.map((e) => _entryTile(e, entries.indexOf(e))),
-      const SizedBox(height: 20), const Center(child: Text('Developed by Deekshith Gowda', style: TextStyle(color: muted, fontSize: 12))),
     ]);
   }
 
@@ -521,7 +520,6 @@ class _PocketProHomeState extends State<PocketProHome> {
       const SizedBox(height: 18), _card('A quick tip', const Text(
         'Try setting aside a small amount whenever you receive your allowance. Consistency matters more than the size of the first deposit.',
         style: TextStyle(color: muted, height: 1.5))),
-      const SizedBox(height: 20), const Center(child: Text('Developed by Deekshith Gowda', style: TextStyle(color: muted, fontSize: 12))),
     ]);
   }
 
