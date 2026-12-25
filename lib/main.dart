@@ -246,6 +246,7 @@ class _PocketProHomeState extends State<PocketProHome> {
               if (sheet.mounted) Navigator.pop(sheet);
               if (mounted) {
                 final addingMoney = isIncome;
+                await _showMoneyAnimation(n, addingMoney);
                 final message = wasNew
                     ? (addingMoney ? ' cha-ching! ${money(n)} added. Your wallet just got a glow-up 💸' : ' ${money(n)} spent. The money has left the chat 🫡')
                     : 'Transaction updated. Keeping the money lore accurate ✨';
@@ -266,6 +267,82 @@ class _PocketProHomeState extends State<PocketProHome> {
             }, child: Text(old == null ? 'Save transaction' : 'Update transaction'))),
         ])))));
     title.dispose(); amount.dispose();
+  }
+
+  Future<void> _showMoneyAnimation(double amount, bool isIncome) async {
+    if (!mounted) return;
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Money animation',
+      barrierColor: Colors.black.withValues(alpha: .58),
+      transitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        Future.delayed(const Duration(milliseconds: 1350), () {
+          if (dialogContext.mounted && Navigator.of(dialogContext).canPop()) {
+            Navigator.of(dialogContext).pop();
+          }
+        });
+        return Center(
+          child: Material(
+            color: Colors.transparent,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: .65, end: 1),
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.elasticOut,
+              builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+              child: Container(
+                margin: const EdgeInsets.all(28),
+                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 28),
+                decoration: BoxDecoration(
+                  color: panel,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: (isIncome ? lime : coral).withValues(alpha: .55)),
+                  boxShadow: [BoxShadow(color: (isIncome ? lime : coral).withValues(alpha: .18), blurRadius: 35)],
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(height: 88, width: 150, child: Stack(alignment: Alignment.center, children: [
+                    Icon(isIncome ? Icons.account_balance_wallet_rounded : Icons.shopping_bag_rounded,
+                      size: 62, color: isIncome ? lime : coral),
+                    ...List.generate(6, (i) => TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: Duration(milliseconds: 500 + i * 45),
+                      builder: (context, t, child) {
+                        final angle = (i * 60) * 3.14159 / 180;
+                        return Transform.translate(
+                          offset: Offset(cos(angle) * 48 * t, sin(angle) * 38 * t),
+                          child: Opacity(opacity: 1 - t * .35, child: Icon(
+                            isIncome ? Icons.currency_rupee_rounded : Icons.circle,
+                            size: isIncome ? 20 : 12, color: isIncome ? lime : coral)),
+                        );
+                      },
+                    )),
+                  ])),
+                  const SizedBox(height: 12),
+                  Text(isIncome ? 'MONEY IN!' : 'MONEY OUT!',
+                    style: TextStyle(color: isIncome ? lime : coral, fontSize: 13,
+                      fontWeight: FontWeight.w900, letterSpacing: 2)),
+                  const SizedBox(height: 8),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: amount),
+                    duration: const Duration(milliseconds: 850),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, child) => Text(
+                      '${isIncome ? '+' : '-'}${money(value)}',
+                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(isIncome ? 'Your wallet just got heavier ✨' : 'Transaction saved successfully',
+                    style: const TextStyle(color: muted, fontSize: 12)),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(opacity: animation, child: child),
+    );
   }
 
   Future<void> _delete(int i) async {
