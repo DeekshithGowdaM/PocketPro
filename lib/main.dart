@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show cos, sin;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
